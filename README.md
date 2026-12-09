@@ -40,3 +40,6 @@ ARENA: cuadrícula de 50 mm del modelo, patio procedural, pestañas sin scroll d
 
 ## Guía de gestos
 Los 12 movimientos están distribuidos en tres modos. La guía dinámica indica las cuatro inclinaciones del modo activo; el botón Ver los 12 movimientos abre la tabla completa y detiene el sensor. Foco y sonido permanecen visibles en todas las pestañas. Calibrar en vertical; adelante significa alejar la parte superior del teléfono.
+
+## Modo integral experimental
+HTTPS, teléfono vertical, calibrar. Orientación para traslación y plataforma; aceleración lineal para impulsos de articulaciones. Dos/tres sacudidas para foco/audio. No mide desplazamiento absoluto. Los permisos, signos y umbrales requieren prueba física.
