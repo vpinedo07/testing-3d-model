@@ -15,7 +15,8 @@ class MachineAudio {
  async enable(){if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio no disponible');this.ctx=new C();const c=this.ctx;this.master=c.createGain();this.master.gain.value=0;const comp=c.createDynamicsCompressor();this.master.connect(comp);comp.connect(c.destination);
  const n=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=n.getChannelData(0);let x=0;for(let i=0;i<d.length;i++){x=.94*x+.06*(Math.random()*2-1);d[i]=x*3;}
  const noise=(type,f,q)=>{const s=c.createBufferSource();s.buffer=n;s.loop=true;const filter=c.createBiquadFilter();filter.type=type;filter.frequency.value=f;filter.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(filter);filter.connect(g);g.connect(this.master);s.start();return {g,filter};};
- this.rumble=noise('lowpass',230,.7);this.track=noise('bandpass',420,.8);this.hyd=noise('bandpass',1200,1.2);
+ this.rumble=noise('lowpass',230,.7);this.track=noise('bandpass',420,.8);this.hyd=noise('bandpass',1200,1.2); 
+ 
  const osc=(type,f)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.value=0;const filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=type==='sawtooth'?360:2500;o.connect(filter);filter.connect(g);g.connect(this.master);o.start();return {o,g};};this.motor=osc('sawtooth',42);this.sub=osc('sine',48);this.pump=osc('triangle',145);}
  await this.ctx.resume();this.enabled=true;this.master.gain.setTargetAtTime(this.volume,this.ctx.currentTime,.025);}
  mute(){this.enabled=false;if(this.ctx){this.update(false,false,false,false,1);this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.015);}}
