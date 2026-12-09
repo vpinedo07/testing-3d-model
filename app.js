@@ -75,7 +75,7 @@ function scenario(){if(!ground)return;let v=$('#scenario').value,n=v==='night',d
 function quality(){if(!renderer)return;let q=$('#quality').value;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='high'?2:q==='low'?1:1.5));renderer.shadowMap.enabled=q!=='low';resize();}
 function buildArena(){const concrete=mat(0x64717a,.05,.9),steelFrame=mat(0x34434e,.3,.75),roof=mat(0x52616b,.15,.8),stripe=mat(0xd5a536,.05,.85);function box(x,y,z,w,h,d,m){return mesh(arena,new THREE.BoxGeometry(w,h,d),m,x,y,z);}for(let i=-2;i<=2;i++){box(i*300,90,-1050,285,180,100,concrete);box(i*300,185,-1050,290,10,120,roof);for(let j=0;j<4;j++)box(i*300-105+j*70,120,-995,48,42,4,steelFrame);}for(let x of [-950,950]){for(let z=-800;z<=800;z+=200){box(x,35,z,12,70,12,steelFrame);box(x,4,z,35,8,35,stripe);}box(x,65,0,8,8,1600,steelFrame);}for(let i=0;i<12;i++){box(-780+i*140,1,-870,75,2,12,stripe);} }
 const gyro={enabled:false,base:null,last:null,time:0,reverse:false,pulse:null,motionTime:0,shakes:[],shakeTime:0,motionOK:false,quiet:true};
-function gyroOff(){gyro.enabled=false;gyro.reverse=false;gyro.base=null;gyro.pulse=null;gyro.shakes=[];gyro.quiet=true;$('#gyroToggle').textContent='Activar giroscopio';$('#gyroToggle').classList.remove('active');$('#gyroStatus').textContent='Sensor detenido';}
+function gyroOff(){gyro.enabled=false;gyro.reverse=false;gyro.base=null;gyro.pulse=null;gyro.shakes=[];gyro.quiet=true;gyro.lockUntil=0;$('#gyroToggle').textContent='Activar giroscopio';$('#gyroToggle').classList.remove('active');$('#gyroStatus').textContent='Sensor detenido';}
 window.addEventListener('deviceorientation',e=>{if(!gyro.enabled||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;gyro.last=[e.beta,e.gamma,Number.isFinite(e.alpha)?e.alpha:null];gyro.time=performance.now();if(!gyro.base){gyro.base=[...gyro.last];$('#gyroStatus').textContent='Calibrado · inclina suavemente';}});
 $('#gyroToggle').onclick=async()=>{if(gyro.enabled){stop('Giroscopio detenido');return;}if(!ready)return;if(!isSecureContext||!window.DeviceOrientationEvent){$('#gyroStatus').textContent='Requiere HTTPS y sensor compatible';return;}try{if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('Permiso denegado');let motionOK=!!window.DeviceMotionEvent;try{if(motionOK&&typeof DeviceMotionEvent.requestPermission==='function')motionOK=await DeviceMotionEvent.requestPermission()==='granted';}catch{motionOK=false;}stop('Activando sensor');gyro.motionOK=motionOK;gyro.motionTime=0;gyro.enabled=true;gyro.last=null;gyro.time=0;$('#gyroToggle').textContent='Desactivar sensor';$('#gyroToggle').classList.add('active');$('#gyroStatus').textContent='Esperando sensor · sostén vertical';}catch(e){$('#gyroStatus').textContent=e.message;}};
 $('#gyroCal').onclick=()=>{if(gyro.enabled&&gyro.last){gyro.base=[...gyro.last];$('#gyroStatus').textContent='Posición neutra calibrada';}};
@@ -88,22 +88,23 @@ window.addEventListener('devicemotion',e=>{
  const vals=[a.x,a.y,a.z],mag=Math.hypot(...vals);
  if(mag<2){gyro.quiet=true;return;}
  if(!gyro.quiet)return;
- if(mag>16){gyro.quiet=false;if(now-gyro.shakeTime>180){gyro.shakes.push(now);gyro.shakeTime=now;gyro.pulse=null;}return;}
- if(mag<4.5||gyro.shakes.length)return;
+ // Las sacudidas direccionales tienen prioridad, incluso si son fuertes.
+ if(mag>16 && Math.max(...vals.map(Math.abs))<mag*.8){gyro.quiet=false;if(now-gyro.shakeTime>180){gyro.shakes.push(now);gyro.shakeTime=now;gyro.pulse=null;}return;}
+ if(mag<3.8||gyro.shakes.length)return;
  const i=vals.map(Math.abs).indexOf(Math.max(...vals.map(Math.abs)));
  if(Math.abs(vals[i])<mag*.8)return;
  const delta=(a,b)=>((a-b+540)%360)-180;
  if(Math.abs(delta(gyro.last[0],gyro.base[0]))>7||Math.abs(gyro.last[1]-gyro.base[1])>7||(gyro.last[2]!=null&&gyro.base[2]!=null&&Math.abs(delta(gyro.last[2],gyro.base[2]))>7))return;
  if(now<(gyro.lockUntil||0))return;
- gyro.quiet=false;gyro.lockUntil=now+850;
+ gyro.quiet=false;gyro.lockUntil=now+650;
  const m=[['bucketIn','bucketOut'],['boomDown','boomUp'],['stickOut','stickIn']][i][vals[i]>0?1:0];
- gyro.pulse={m,end:now+350};record('Gesto: '+moves[m][0]);
+ gyro.pulse={m,end:now+500};record('Gesto: '+moves[m][0]);
 });
 function integralTick(dt,b,g,axis){
  const now=performance.now();const a=gyro.last[2]!=null&&gyro.base[2]!=null?axis(((gyro.last[2]-gyro.base[2]+540)%360)-180):0;
  if(gyro.shakes.length){if(now-gyro.shakeTime>650){const n=gyro.shakes.length;gyro.shakes=[];if(n===2)setLamp(!lampOn);if(n===3)audioButton.click();}$('#gyroStatus').textContent='Detectando sacudidas';return;}
- if(Math.abs(b)+Math.abs(g)+Math.abs(a)>0){gyro.pulse=null;gyro.reverse=b<0;drive(clamp(b+g,-1,1)*55,clamp(b-g,-1,1)*55,dt);state.turret+=a*48*dt;$('#gyroStatus').textContent='Integral · orientación activa';return;}
  if(gyro.pulse&&now<gyro.pulse.end){apply(gyro.pulse.m,dt);$('#gyroStatus').textContent=moves[gyro.pulse.m][0];return;}
+ if(Math.abs(b)+Math.abs(g)+Math.abs(a)>0){gyro.pulse=null;gyro.reverse=b<0;drive(clamp(b+g,-1,1)*55,clamp(b-g,-1,1)*55,dt);state.turret+=a*48*dt;$('#gyroStatus').textContent='Integral · orientación activa';return;}
  gyro.pulse=null;$('#gyroStatus').textContent=gyro.motionTime&&now-gyro.motionTime<1000?'Integral · neutro':'Integral · esperando acelerómetro';
 }
 const gestureLabels={all:['Integral','Avanzar','Retroceder','Girar izquierda','Girar derecha'],drive:['Traslación','Avanzar','Retroceder','Girar izquierda','Girar derecha'],arm:['Brazo / cabina','Elevar brazo','Bajar brazo','Cabina izquierda','Cabina derecha'],bucket:['Balancín / pala','Extender balancín','Recoger balancín','Cerrar pala','Abrir pala']};

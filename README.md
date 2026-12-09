@@ -43,3 +43,5 @@ Los 12 movimientos están distribuidos en tres modos. La guía dinámica indica 
 
 ## Modo integral experimental
 HTTPS, teléfono vertical, calibrar. Orientación para traslación y plataforma; aceleración lineal para impulsos de articulaciones. Dos/tres sacudidas para foco/audio. No mide desplazamiento absoluto. Los permisos, signos y umbrales requieren prueba física.
+
+Sacudidas direccionales: arriba/abajo brazo, izquierda/derecha cucharón, adelante/atrás balancín. Pulso de 500 ms y bloqueo de 650 ms. Sacudidas fuertes diagonales reservadas para foco/audio. Umbrales experimentales.
